@@ -119,6 +119,7 @@
   '.qw-success p{font-size:14px;color:#c7d0d8;margin-top:10px;line-height:1.55;}' +
   '.qw-success-call{border-top:1px solid rgba(255,255,255,.14);margin-top:16px;padding-top:14px;font-size:13.5px;font-weight:700;color:#c7d0d8;}' +
   '.qw-success-call a{color:var(--qw-cyan);text-decoration:none;}' +
+  '.qw-senderr{font-size:14px;font-weight:600;color:#FFB4B4;line-height:1.5;margin:12px 0 0;}.qw-senderr:empty{display:none;}.qw-senderr a{color:inherit;}' +
   '.qw-cta[disabled]{opacity:.72;cursor:default;}' +
   '@media(prefers-reduced-motion:reduce){.qw-result.qw-sent .qw-badge{animation:none;}}';
 
@@ -195,6 +196,7 @@
             '<div class="qw-leadrow"><input class="qw-linput" name="name" placeholder="Your name" required /><input class="qw-linput" name="email" type="email" placeholder="Email" required /></div>' +
             '<input class="qw-linput" name="phone" placeholder="Phone (optional)" style="margin-top:10px" />' +
             '<button type="submit" class="qw-cta" style="margin-top:12px">Send me this quote →</button>' +
+            '<p class="qw-senderr" role="alert"></p>' +
           '</form>' +
         '</div>' +
         '<div class="qw-success">' +
@@ -298,10 +300,12 @@
 
     var form = q('.qw-form');
     var submitBtn = form.querySelector('.qw-cta');
+    var sendErr = form.querySelector('.qw-senderr');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (submitBtn && submitBtn.disabled) return;           // guard against double-submit
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
+      sendErr.textContent = '';
       var showSuccess = function () {
         q('.qw-success-summary').innerHTML = 'Your estimate: <b>' + form.elements.website_estimate.value + '</b><br>' +
           '<span style="color:#9fb0bd">' + form.elements.quantity.value + ' × ' + form.elements.product.value + '</span>';
@@ -309,12 +313,16 @@
       };
       fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
         .then(function (res) {
-          showSuccess();
-          if (res && res.ok) {
-            var totalNum = parseFloat((q('.qw-total').textContent || '').replace(/[^0-9.]/g, '')) || undefined;
-            trackLead(totalNum, { product: form.elements.product.value, quantity: form.elements.quantity.value, colors: form.elements.colors.value });
-          }
-        }, showSuccess);
+          if (!res.ok) throw new Error('Form not accepted: ' + res.status);
+        })
+        .then(function () {
+          showSuccess();                                    // only once the form service has accepted it
+          var totalNum = parseFloat((q('.qw-total').textContent || '').replace(/[^0-9.]/g, '')) || undefined;
+          trackLead(totalNum, { product: form.elements.product.value, quantity: form.elements.quantity.value, colors: form.elements.colors.value });
+        }, function () {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send me this quote →'; }
+          sendErr.innerHTML = 'That didn’t go through. Please try again, or call us at <a href="tel:' + CONFIG.phone + '">(530) 365-1305</a>.';
+        });
     });
   }
 

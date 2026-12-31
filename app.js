@@ -85,22 +85,45 @@
   }
   // AJAX-POST a form to its action (Formspree endpoint).
   function submitForm(formEl) {
-    return fetch(formEl.action, { method: 'POST', body: new FormData(formEl), headers: { 'Accept': 'application/json' } });
+    return fetch(formEl.action, { method: 'POST', body: new FormData(formEl), headers: { 'Accept': 'application/json' } })
+      .then(function (res) { if (!res.ok) throw new Error('Form not accepted: ' + res.status); });
+  }
+
+  // Send a form; show success only once the form service has accepted it.
+  function sendForm(formEl, onSent) {
+    var btn = formEl.querySelector('button[type="submit"]');
+    if (btn.disabled) return;                              // guard against double-submit
+    var msg = formEl.querySelector('[data-send-error]');
+    if (!msg) {
+      msg = document.createElement('p');
+      msg.setAttribute('data-send-error', '');
+      msg.setAttribute('role', 'alert');
+      msg.style.cssText = 'color: var(--error); font-size: 14px; font-weight: 600; line-height: 1.5; margin-top: 12px;';
+      btn.parentNode.insertBefore(msg, btn.nextSibling);
+    }
+    msg.textContent = '';
+    btn.disabled = true;
+    submitForm(formEl).then(function () {
+      btn.disabled = false;
+      onSent();
+    }, function () {
+      btn.disabled = false;
+      msg.innerHTML = 'That didn\u2019t go through. Please try again, or call us at <a href="tel:5303651305" style="color: inherit;">(530) 365-1305</a>.';
+    });
   }
 
   var quoteForm = document.getElementById('quote-form');
   if (quoteForm) {
     quoteForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      var show = function () { formView.style.display = 'none'; successView.style.display = ''; renderIcons(); };
-      submitForm(quoteForm).then(function (res) {
-        show();
-        if (res && res.ok) trackEvent('generate_lead', {
+      sendForm(quoteForm, function () {
+        formView.style.display = 'none'; successView.style.display = ''; renderIcons();
+        trackEvent('generate_lead', {
           form: 'quote_modal',
           product: (quoteForm.elements.product || {}).value,
           quantity: (quoteForm.elements.quantity || {}).value
         });
-      }, show);
+      });
     });
   }
 
@@ -143,11 +166,10 @@
     keys.forEach(function (k) { showErr(k, errors[k]); });
 
     if (keys.length === 0) {
-      var show = function () { form.style.display = 'none'; success.style.display = 'block'; renderIcons(); };
-      submitForm(form).then(function (res) {
-        show();
-        if (res && res.ok) trackEvent('generate_lead', { form: 'contact' });
-      }, show);
+      sendForm(form, function () {
+        form.style.display = 'none'; success.style.display = 'block'; renderIcons();
+        trackEvent('generate_lead', { form: 'contact' });
+      });
     }
   });
 
