@@ -1,5 +1,5 @@
 /* ============================================================================
-   Apple Jacks — shared Instant Quote widget.
+   AppleJacks — shared Instant Quote widget.
    Drop-in: put <div data-quote-widget></div> where you want it, then load this
    file once near the end of <body>. Used by both quote-tool.html and the
    shirts page, so the pricing lives in ONE place.
@@ -190,7 +190,7 @@
         '<div class="qw-leadview">' +
           '<div class="qw-lead-head">Like this estimate? Send it over for your exact quote:</div>' +
           '<form class="qw-form" action="' + CONFIG.formspree + '" method="POST">' +
-            '<input type="hidden" name="_subject" value="New shirt quote request (instant quote tool) — Apple Jacks" />' +
+            '<input type="hidden" name="_subject" value="New shirt quote request (instant quote tool) — AppleJacks" />' +
             '<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none" />' +
             '<input type="hidden" name="product" /><input type="hidden" name="quantity" /><input type="hidden" name="colors" /><input type="hidden" name="turnaround" /><input type="hidden" name="website_estimate" /><input type="hidden" name="message" />' +
             '<div class="qw-leadrow"><input class="qw-linput" name="name" placeholder="Your name" required /><input class="qw-linput" name="email" type="email" placeholder="Email" required /></div>' +
@@ -219,6 +219,10 @@
     root.innerHTML = template();
     var q = function (sel) { return root.querySelector(sel); };
     var garmentColor = 'white';
+
+    // Links like quote.html?style=hoodie open with that garment picked.
+    var wanted = (/[?&]style=([a-z]+)/.exec(location.search) || [])[1];
+    if (wanted && Object.prototype.hasOwnProperty.call(CONFIG.garments, wanted)) q('.qw-style').value = wanted;
 
     // per-shirt price at a given quantity for the current selections
     function priceAt(qty, product, front, back, colored, rushAdd) {
@@ -304,6 +308,10 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (submitBtn && submitBtn.disabled) return;           // guard against double-submit
+      if (performance.now() < 4000) {                        // sent within 4s of the page opening: almost always a bot
+        sendErr.textContent = 'That was quick! Please press send once more.';
+        return;
+      }
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
       sendErr.textContent = '';
       var showSuccess = function () {

@@ -102,6 +102,10 @@
       btn.parentNode.insertBefore(msg, btn.nextSibling);
     }
     msg.textContent = '';
+    if (performance.now() < 4000) {                        // sent within 4s of the page opening: almost always a bot
+      msg.textContent = 'That was quick! Please press send once more.';
+      return;
+    }
     btn.disabled = true;
     submitForm(formEl).then(function () {
       btn.disabled = false;
