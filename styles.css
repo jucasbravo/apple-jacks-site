@@ -500,3 +500,11 @@ img { max-width: 100%; }
 /* Why Apple Jacks trust band (service pages): 3-up → single column, no orphan */
 .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 @media (max-width: 820px) { .why-grid { grid-template-columns: 1fr; } }
+
+/* ---- Quote calculator: hold its space so the page doesn't jump when it loads ---- */
+[data-quote-widget] { min-height: 670px; }
+[data-quote-widget].qw-tall { min-height: 785px; }
+@media (max-width: 760px) { [data-quote-widget], [data-quote-widget].qw-tall { min-height: 1268px; } }
+@media (max-width: 540px) { [data-quote-widget], [data-quote-widget].qw-tall { min-height: 1379px; } }
+@media (max-width: 460px) { [data-quote-widget], [data-quote-widget].qw-tall { min-height: 1487px; } }
+@media (max-width: 400px) { [data-quote-widget], [data-quote-widget].qw-tall { min-height: 1550px; } }
